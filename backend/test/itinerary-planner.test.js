@@ -11,6 +11,17 @@ const spots = snapshot.spots.data;
 const routes = snapshot.routes.data;
 const validSpotIds = new Set(spots.map((spot) => spot.id));
 
+test('skipping stops rebuilds within whitelist and preserves selected route contract', () => {
+  const options = { spots, routes, duration: 90, companion: 'solo', interests: ['architecture'] };
+  const first = planner.buildItinerary(options);
+  const excludedIds = [first.stopIds[0]];
+  const next = planner.buildItinerary({ ...options, excludedIds });
+  assert.ok(!next.stopIds.includes(excludedIds[0]));
+  assert.ok(next.stopIds.every(id => validSpotIds.has(id)));
+  assert.deepEqual(planner.toSelectedRoute(next).stopIds, next.stopIds);
+  assert.throws(() => planner.buildItinerary({ ...options, excludedIds: [...validSpotIds] }));
+});
+
 test('planner supports the three promised durations with bounded stop counts', () => {
   const expected = new Map([[45, 3], [90, 5], [120, 7]]);
   for (const [duration, maxStops] of expected) {

@@ -63,7 +63,7 @@
       <view wx:for="{{result.stops}}" wx:key="id" class="stop-card arc-card" data-id="{{item.id}}" bindtap="openSpot" aria-role="button" aria-label="查看{{item.name}}详情">
         <view class="stop-card__index"><text>{{item.order}}</text></view>
         <view class="stop-card__copy"><text class="stop-card__name serif">{{item.name}}</text><text class="stop-card__reason">{{item.reason}}</text><text class="stop-card__time">建议停留 {{item.suggestedMinutes}} 分钟</text></view>
-        <text class="stop-card__arrow">→</text>
+        <button class="arc-text-btn" data-id="{{item.id}}" catchtap="skipSpot">跳过此站</button>
       </view>
     </view>
     <text class="result-notice">{{result.notice}}</text>

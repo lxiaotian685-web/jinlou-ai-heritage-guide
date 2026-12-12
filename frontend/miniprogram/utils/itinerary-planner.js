@@ -89,14 +89,15 @@ function buildReason(spot, interests) {
   return '用于保持既有推荐路线的连续性';
 }
 
-function buildItinerary({ spots, routes, duration, companion, interests }) {
+function buildItinerary({ spots, routes, duration, companion, interests, excludedIds = [] }) {
   const normalizedDuration = normalizeDuration(duration);
   const normalizedCompanion = Object.hasOwn(COMPANIONS, companion) ? companion : 'solo';
   const normalizedInterests = normalizeInterests(interests);
   const effectiveInterests = normalizedInterests.length ? normalizedInterests : ['architecture'];
   const route = selectRoute(routes, normalizedCompanion, effectiveInterests);
   if (!route) throw new Error('暂无可用的已审核路线');
-  const routeStops = resolveRouteStops(route, spots);
+  const excluded = new Set(Array.isArray(excludedIds) ? excludedIds : []);
+  const routeStops = resolveRouteStops(route, spots).filter((spot) => !excluded.has(spot.id));
   if (!routeStops.length) throw new Error('路线与景点资料暂时无法匹配');
   const companionLimit = COMPANIONS[normalizedCompanion].maxStops || Number.POSITIVE_INFINITY;
   const limit = Math.min(DURATION_LIMITS[normalizedDuration], companionLimit, routeStops.length);
@@ -127,7 +128,7 @@ function buildItinerary({ spots, routes, duration, companion, interests }) {
     interestLabelText: effectiveInterests.map((interest) => INTERESTS[interest].label).join(' / '),
     stops,
     stopIds: stops.map((spot) => spot.id),
-    notice: '路线仅作游览建议，请以现场开放情况、公告和工作人员指引为准。',
+    notice: '停留及总时长为规则估计，不是实测步行时间。路线仅作建议，以现场开放情况和工作人员指引为准。',
     mode: 'rule-fallback',
     modeLabel: '受控规则推荐',
   };

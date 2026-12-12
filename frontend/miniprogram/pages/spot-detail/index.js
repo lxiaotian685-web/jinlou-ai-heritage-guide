@@ -7,6 +7,11 @@ const { getSpotNote, saveSpotNote, removeSpotNote } = require('../../utils/spot-
 
 const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5];
 Page({
+  askAboutSpot(event) {
+    if (!this.data.spot) return;
+    const mode = event.currentTarget.dataset.mode || 'craft';
+    wx.navigateTo({ url: `/pages/assistant/index?spotId=${encodeURIComponent(this.spotId)}&mode=${encodeURIComponent(mode)}` });
+  },
   data: { spot: null, narrations: [], activeNarration: null, isFavorite: false, isVisited: false, isPlaying: false, audioProgress: 0, audioTime: '00:00 / 00:00', audioStatus: '', audioError: '', playbackRates: PLAYBACK_RATES, playbackRate: 1, ratingOptions: [1, 2, 3, 4, 5], spotNote: { rating: 0, text: '' }, offlineNotice: '', loading: true, error: '' },
   onLoad(options) {
     this.spotId = options.id || (options.scene ? decodeURIComponent(options.scene) : '');

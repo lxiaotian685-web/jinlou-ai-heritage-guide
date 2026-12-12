@@ -186,6 +186,12 @@
     </view>
 
     <view class="page-footer">
+      <view class="arc-card">
+        <text>围绕这处景点继续问</text>
+        <button data-mode="craft" bindtap="askAboutSpot">看工艺</button>
+        <button data-mode="story" bindtap="askAboutSpot">了解历史</button>
+        <button data-mode="family" bindtap="askAboutSpot">亲子解释</button>
+      </view>
       <view class="arc-hair arc-hair--dot"><text>碧江金楼 · 导览手记</text></view>
     </view>
   </block>

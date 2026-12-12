@@ -1,4 +1,4 @@
-const { askAssistant, getAssistantSuggestions, getErrorMessage } = require('../../services/api');
+const { askAssistant, getSpot, getAssistantSuggestions, getErrorMessage } = require('../../services/api');
 const { getDisplayClass } = require('../../utils/display-settings');
 
 const FALLBACK_QUESTIONS = [
@@ -26,7 +26,7 @@ function normalizeSources(sources = []) {
 }
 
 function publicStatusLabel(status) {
-  if (status === 'public') return '已确认资料';
+  if (status === 'public') return '项目资料可供参考，模型整理内容仍需核验';
   if (status === 'not-ready') return '暂无正式答案';
   return '参考资料';
 }
@@ -41,7 +41,17 @@ const MODE_LABELS = {
 };
 
 Page({
-  onLoad() { this.loadSuggestions(); },
+  async onLoad(options = {}) {
+    this.loadSuggestions();
+    if (!options.spotId) return;
+    try {
+      const spot = (await getSpot(options.spotId)).data;
+      if (!spot?.name) return;
+      const modes = { craft: '这里有哪些值得观察的工艺细节？', story: '这里有哪些有资料依据的历史？不要编造故事。', family: '请用适合儿童的语言解释这里，并给一个观察问题；不编造历史。' };
+      const question = `${spot.name}：${modes[options.mode] || modes.craft}`.slice(0, 200);
+      this.setData({ contextName: spot.name, inputQuestion: question, questionLength: question.length });
+    } catch (_error) { wx.showToast({ title: '景点资料暂不可用，可直接提问', icon: 'none' }); }
+  },
   onShow() { this.setData({ displayClass: getDisplayClass() }); },
   data: {
     sending: false,
@@ -85,6 +95,11 @@ Page({
   copySourceUrl(event) {
     const url = event.currentTarget.dataset.url;
     if (url) wx.setClipboardData({ data: url });
+  },
+  inspectSource(event) {
+    const source = this.data.answer?.sources?.[Number(event.currentTarget.dataset.index)];
+    if (!source) return;
+    wx.showModal({ title: source.title.slice(0, 30), content: `${source.verificationLabel}\n${source.scope || '此来源为参考依据，不代表模型回答已获景区核实。'}\n${source.url || '项目整理资料，暂无公开链接。'}`, showCancel: false });
   },
   async loadAnswer(question) {
     if (!question || this.data.sending) return;

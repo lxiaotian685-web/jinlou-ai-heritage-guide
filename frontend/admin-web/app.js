@@ -11,6 +11,7 @@
   const cloudApp = window.cloudbase.init({ env: config.envId, region: config.region });
   const state = { token: '', dashboard: null, analytics: null, homeSlides: [], activeSpotId: '', activeNarrationId: '', activeAdId: '', spotPreviewUrl: '' };
   let identityPromise = null;
+  let readOnly = false;
   const viewNames = {
     overview: ['工作台', '内容总览'], home: ['首页内容', '首页封面与文案'], spots: ['景点管理', '景点图文资料'],
     audio: ['讲解与音频', '讲解稿与正式音频'], ads: ['周边推荐', '商家与推荐内容'], analytics: ['运营数据', '商家互动统计'],
@@ -58,6 +59,7 @@
   }
 
   async function call(path, method = 'GET', body = null) {
+    if (readOnly && method !== 'GET') throw new Error('评委演示仅供查看，不能保存或上传。');
     await ensureCloudIdentity();
     const response = await cloudApp.callFunction({
       name: config.functionName,
@@ -84,6 +86,7 @@
   }
 
   function switchView(name) {
+    if (readOnly && name === 'analytics') return;
     document.querySelectorAll('[data-view-panel]').forEach((panel) => { panel.hidden = panel.dataset.viewPanel !== name; });
     document.querySelectorAll('[data-view]').forEach((button) => button.classList.toggle('active', button.dataset.view === name));
     $('view-label').textContent = viewNames[name][0];
@@ -92,10 +95,24 @@
   }
 
   async function loadDashboard() {
-    const [dashboardResponse, analyticsResponse] = await Promise.all([call('/admin/dashboard'), call('/admin/recommendation-analytics')]);
+    const [dashboardResponse, analyticsResponse] = await Promise.all([call('/admin/dashboard'), readOnly ? Promise.resolve({ data: null }) : call('/admin/recommendation-analytics')]);
     state.dashboard = dashboardResponse.data;
     state.analytics = analyticsResponse.data;
     renderAll();
+    applyReadOnly();
+  }
+
+  function applyReadOnly() {
+    $('reviewer-notice').hidden = !readOnly;
+    document.querySelector('[data-view="analytics"]').hidden = readOnly;
+    if (!readOnly) return;
+    document.querySelectorAll('#app-view input, #app-view textarea').forEach((el) => { el.disabled = true; });
+    document.querySelectorAll('#app-view select').forEach((el) => { if (!['spot-select', 'audio-select'].includes(el.id)) el.disabled = true; });
+    document.querySelectorAll('#app-view button').forEach((el) => {
+      if (el.type === 'submit' || el.dataset.slideAction || /新增|删除|移除|上传|保存|恢复|选择.*文件|选择.*照片/.test(el.textContent)) el.disabled = true;
+    });
+    $('click-count').textContent = '不开放';
+    $('trend-total').textContent = '演示账号不展示运营统计';
   }
 
   function renderAll() {
@@ -421,6 +438,7 @@
   }
 
   async function uploadImageFile(file, group, targetId) {
+    if (readOnly) throw new Error('评委演示禁止上传。');
     const payload = await imageToUploadPayload(file);
     const response = await call('/admin/media/images', 'POST', { ...payload, group, targetId });
     const fileId = response.data?.fileID;
@@ -429,6 +447,7 @@
   }
 
   async function uploadSelectedAudio(fileInputId, destinationInputId, group, maxMegabytes) {
+    if (readOnly) throw new Error('评委演示禁止上传。');
     const file = $(fileInputId).files[0];
     if (!file) return '';
     if (file.size > maxMegabytes * 1024 * 1024) throw new Error(`文件不能超过 ${maxMegabytes}MB`);
@@ -452,12 +471,14 @@
   $('login-form').addEventListener('submit', async (event) => {
     event.preventDefault(); const button = $('login-button'); setBusy(button, true, '正在连接'); $('login-error').textContent = '';
     try {
-      state.token = value('admin-token'); await call('/admin/session', 'POST'); await loadDashboard();
+      readOnly = false;
+      state.token = value('admin-token'); const session = await call('/admin/session', 'POST');
+      readOnly = session.data?.readOnly === true; await loadDashboard();
       $('login-view').hidden = true; $('app-view').hidden = false;
     } catch (error) { state.token = ''; $('login-error').textContent = error.message || '登录失败'; }
     finally { setBusy(button, false); }
   });
-  $('logout-button').addEventListener('click', () => { state.token = ''; state.dashboard = null; setValue('admin-token'); $('app-view').hidden = true; $('login-view').hidden = false; });
+  $('logout-button').addEventListener('click', () => { window.location.reload(); });
   $('main-nav').addEventListener('click', (event) => { if (event.target.dataset.view) switchView(event.target.dataset.view); });
   document.addEventListener('click', (event) => { const target = event.target.closest('[data-jump-view]'); if (target) switchView(target.dataset.jumpView); });
   $('menu-button').addEventListener('click', () => $('app-view').classList.toggle('menu-open'));

@@ -722,3 +722,5 @@ exports.main = async (event = {}) => {
   if (!response) return error('NOT_FOUND', '云端接口不存在或资料尚未配置');
   return success(response);
 };
+
+exports.main = require('./readonly-demo').withReadonlyDemo(exports.main);
