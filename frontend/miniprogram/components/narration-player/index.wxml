@@ -1,0 +1,27 @@
+<view class="player">
+  <view class="heading">
+    <text class="title">{{title}}</text>
+    <text class="rate-label">{{rate}}×</text>
+  </view>
+
+  <slider wx:if="{{src}}" min="0" max="{{duration || 1}}" step="1" value="{{currentTime}}" activeColor="#9b3528" block-size="18" bindchanging="startDrag" bindchange="finishDrag" aria-label="讲解播放进度" />
+  <view wx:if="{{src}}" class="time-row">
+    <text>{{currentLabel}}</text>
+    <text>{{durationLabel}}</text>
+  </view>
+
+  <button class="primary" bindtap="toggle" disabled="{{loading}}">{{loading ? '正在加载…' : (playing ? '暂停讲解' : '播放讲解')}}</button>
+  <view wx:if="{{src}}" class="rates">
+    <button wx:for="{{rates}}" wx:key="*this" class="rate {{rate === item ? 'active' : ''}}" data-rate="{{item}}" bindtap="changeRate">{{item}}×</button>
+  </view>
+
+  <view wx:if="{{error}}" class="error">
+    <text>{{error}}</text>
+    <button wx:if="{{src}}" class="retry" bindtap="retry">重试</button>
+  </view>
+
+  <view class="transcript-block">
+    <text class="transcript-label">讲解文字稿</text>
+    <text class="transcript">{{transcript || '暂无文字稿。'}}</text>
+  </view>
+</view>
