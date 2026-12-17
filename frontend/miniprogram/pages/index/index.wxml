@@ -49,6 +49,15 @@
   </view>
 
   <view class="home-sheet">
+    <view wx:if="{{homeNotice || homeError}}" class="arc-card home-status {{homeError ? 'home-status--error' : 'home-status--cache'}}">
+      <view class="home-status__copy">
+        <text class="arc-eyebrow">{{homeError ? 'UPDATE FAILED / 更新失败' : 'CACHED / 已缓存'}}</text>
+        <text class="home-status__text">{{homeError ? (homeHasRemote ? '首页内容暂时无法更新，正在显示上次加载的图文。' : '首页内容暂时无法更新，正在显示内置默认图文。') : homeNotice}}</text>
+        <text wx:if="{{homeError}}" class="home-status__detail">{{homeError}}</text>
+      </view>
+      <button class="arc-btn arc-btn--ghost home-status__retry" disabled="{{homeLoading}}" bindtap="loadHome" hover-class="home-status__retry--press" hover-stay-time="80" aria-label="{{homeLoading ? '正在重新加载首页内容' : '重新加载首页内容'}}">{{homeLoading ? '加载中…' : '重新加载'}}</button>
+    </view>
+
     <view class="arc-card arc-card--ticks intro">
       <text class="arc-ghost-num intro-ghost">01</text>
       <view class="intro-top">
@@ -57,26 +66,61 @@
       </view>
       <text class="arc-title intro-title">今天，怎么逛</text>
       <view class="intro-rule"></view>
-      <text class="description">先从景点故事开始，也可以切换大字模式慢慢看。</text>
-      <view class="intro-actions">
-        <button class="arc-btn intro-primary" bindtap="goToSpots">开始游览</button>
-        <button class="intro-toggle" bindtap="toggleFontSize">{{displaySettings.fontSize === 'large' ? '标准字' : '大字'}}</button>
+      <text class="description">先选一件事开始：直接看景点故事、挑一条推荐路线，或用 AR 观察木雕细节。</text>
+
+      <view class="task-list" aria-role="group" aria-label="三项主要任务">
+        <button class="arc-btn task-btn task-btn--primary" bindtap="goToSpots" hover-class="task-btn--press" hover-stay-time="80" aria-label="开始游览，查看景点故事与讲解">
+          <view class="task-btn__lead">
+            <text class="task-btn__index">01</text>
+            <view class="task-btn__copy">
+              <text class="task-btn__label serif">开始游览</text>
+              <text class="task-btn__meta">看景点故事与讲解</text>
+            </view>
+          </view>
+          <text class="task-btn__code">SPOTS</text>
+        </button>
+
+        <button class="arc-btn task-btn task-btn--quiet" bindtap="goToRoutes" hover-class="task-btn--press" hover-stay-time="80" aria-label="规划路线，查看推荐游线并按时间与兴趣规划">
+          <view class="task-btn__lead">
+            <text class="task-btn__index">02</text>
+            <view class="task-btn__copy">
+              <text class="task-btn__label serif">规划路线</text>
+              <text class="task-btn__meta">看推荐游线，按兴趣规划</text>
+            </view>
+          </view>
+          <text class="task-btn__code">ROUTES</text>
+        </button>
+
+        <button class="arc-btn task-btn task-btn--quiet" bindtap="goToArStudy" hover-class="task-btn--press" hover-stay-time="80" aria-label="开始研学，进入AR木雕寻宝观察木雕细节">
+          <view class="task-btn__lead">
+            <text class="task-btn__index">03</text>
+            <view class="task-btn__copy">
+              <text class="task-btn__label serif">开始研学</text>
+              <text class="task-btn__meta">AR木雕寻宝 · 观察木雕细节</text>
+            </view>
+          </view>
+          <text class="task-btn__code">AR STUDY</text>
+        </button>
       </view>
-      <view class="intro-meta">
-        <text>READING MODE</text>
-        <text>阅读设置 · 随手可换</text>
+
+      <view class="task-foot">
+        <view class="task-foot__copy">
+          <text class="task-foot__label">阅读设置</text>
+          <text class="task-foot__hint">{{displaySettings.fontSize === 'large' ? '当前为大字模式，可随时切回' : '看累了？切换大字模式慢慢读'}}</text>
+        </view>
+        <button class="intro-toggle" bindtap="toggleFontSize" hover-class="intro-toggle--press" hover-stay-time="80" aria-label="{{displaySettings.fontSize === 'large' ? '切换回标准字号' : '切换到大字模式'}}">{{displaySettings.fontSize === 'large' ? '标准字' : '大字模式'}}</button>
       </view>
     </view>
   </view>
 
-  <view wx:if="{{continueCard}}" class="home-block">
+  <view class="home-block">
     <view class="arc-head home-head">
       <text class="arc-head__index">02</text>
       <text class="arc-head__label">继续游览</text>
       <view class="arc-head__rule"></view>
       <text class="arc-head__meta">RESUME</text>
     </view>
-    <view class="arc-card arc-card--ticks continue-card">
+    <view wx:if="{{continueCard}}" class="arc-card arc-card--ticks continue-card">
       <text class="arc-ghost-num continue-ghost">02</text>
       <view class="continue-top">
         <text class="arc-eyebrow">ROUTE / 路线</text>
@@ -92,66 +136,58 @@
         <view class="continue-track__line"></view>
         <text class="continue-track__meta">ROUTE PROGRESS</text>
       </view>
-      <button class="arc-btn continue-button" bindtap="continueVisit">{{continueCard.buttonText}}</button>
+      <button class="arc-btn continue-button" bindtap="continueVisit" hover-class="continue-button--press" hover-stay-time="80" aria-label="{{continueCard.buttonText}}：{{continueCard.title}}">{{continueCard.buttonText}}</button>
     </view>
-
+    <view wx:else class="arc-empty continue-empty">
+      <text class="arc-eyebrow">NO ROUTE</text>
+      <text class="continue-empty__title serif">还没有选择路线</text>
+      <view class="arc-empty__rule"></view>
+      <text class="continue-empty__note">选一条推荐游线，或按兴趣规划路线后，这里会显示你的游览进度。</text>
+      <button class="arc-btn arc-btn--ghost continue-empty__btn" bindtap="goToRoutes" hover-class="continue-empty__btn--press" hover-stay-time="80" aria-label="规划路线">去规划路线</button>
+    </view>
   </view>
 
   <view class="home-block">
     <view class="arc-head home-head">
       <text class="arc-head__index">03</text>
-      <text class="arc-head__label">导览入口</text>
+      <text class="arc-head__label">更多入口</text>
       <view class="arc-head__rule"></view>
       <text class="arc-head__meta">INDEX</text>
     </view>
 
     <view class="entry-grid">
-      <view class="entry entry--half arc-card arc-card--ticks" bindtap="goToArStudy" hover-class="entry--press" hover-stay-time="80" aria-role="button" aria-label="AR木雕寻宝，对准木雕发现工艺细节">
-        <view class="arc-photo entry__media">
-          <image src="/images/arc/arc-pond.jpg" mode="aspectFill" lazy-load="{{true}}" />
-          <view class="entry__grade"></view>
-          <view class="entry__scrim"></view>
-        </view>
-        <view class="entry__body">
-          <text class="entry__index">01</text>
-          <text class="entry__label serif">AR木雕寻宝</text>
-          <text class="entry__meta">对准木雕，发现工艺细节</text>
-          <text class="entry__code">AR STUDY</text>
-        </view>
-      </view>
-
-      <view class="entry entry--half arc-card arc-card--ticks" bindtap="goToAssistant" hover-class="entry--press" hover-stay-time="80" aria-role="button" aria-label="常见问题，查看景区资料答疑">
+      <view class="entry entry--half arc-card arc-card--ticks" bindtap="goToAssistant" hover-class="entry--press" hover-stay-time="80" aria-role="button" aria-label="常见问题与研学问答，查看景区资料答疑">
         <view class="arc-photo entry__media">
           <image src="/images/arc/arc-hall.jpg" mode="aspectFill" lazy-load="{{true}}" />
           <view class="entry__grade"></view>
           <view class="entry__scrim"></view>
         </view>
         <view class="entry__body">
-          <text class="entry__index">02</text>
+          <text class="entry__index">01</text>
           <text class="entry__label serif">常见问题</text>
-          <text class="entry__meta">查看景区资料答疑</text>
-          <text class="entry__code">FAQ</text>
+          <text class="entry__meta">资料答疑 · 研学问答</text>
+          <text class="entry__code">FAQ / AI</text>
         </view>
       </view>
 
-      <view class="entry entry--wide arc-card arc-card--ticks" bindtap="goToVisitCenter" hover-class="entry--press" hover-stay-time="80" aria-role="button" aria-label="我的游览，收藏、进度与当前路线">
+      <view class="entry entry--half arc-card arc-card--ticks" bindtap="goToVisitCenter" hover-class="entry--press" hover-stay-time="80" aria-role="button" aria-label="我的游览与研学回顾，查看收藏、足迹和当前路线">
         <view class="arc-photo entry__media">
           <image src="/images/arc/arc-courtyard.jpg" mode="aspectFill" lazy-load="{{true}}" />
           <view class="entry__grade"></view>
           <view class="entry__scrim"></view>
         </view>
         <view class="entry__body">
-          <text class="entry__index">03</text>
+          <text class="entry__index">02</text>
           <text class="entry__label serif">我的游览</text>
-          <text class="entry__meta">收藏、进度与当前路线</text>
+          <text class="entry__meta">收藏、足迹与研学回顾</text>
           <text class="entry__code">VISIT LOG</text>
         </view>
       </view>
     </view>
 
     <view class="arc-caption entry-caption">
-      <text>影像档案 · 入口底图</text>
-      <text>ARC / 01—03</text>
+      <text>资料与记录 · 入口底图</text>
+      <text>ARC / 01—02</text>
     </view>
   </view>
 
