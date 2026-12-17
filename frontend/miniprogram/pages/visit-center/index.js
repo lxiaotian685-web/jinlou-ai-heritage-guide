@@ -2,6 +2,7 @@ const { getSpots, getSiteMap, getErrorMessage } = require('../../services/api');
 const { getFavoriteSpotIds, toggleFavoriteSpot, clearFavoriteSpotIds } = require('../../utils/favorites');
 const { getVisitedSpotIds, toggleVisitedSpot, clearVisitedSpotIds } = require('../../utils/visit-progress');
 const { buildRouteProgress } = require('../../utils/route-progress');
+const { getStudyOverview } = require('../../utils/study-progress');
 const { getDisplaySettings, saveDisplaySettings, getDisplayClass } = require('../../utils/display-settings');
 const { getRecentSpotIds, clearRecentSpots } = require('../../utils/recent-spots');
 const { getAllSpotNotes, clearSpotNotes } = require('../../utils/spot-notes');
@@ -11,14 +12,22 @@ function getValidIds(ids, spots) {
   return ids.filter((id) => validIds.has(id));
 }
 
+function normalizeSelectedRoute(rawRoute) {
+  if (!rawRoute || typeof rawRoute !== 'object' || Array.isArray(rawRoute)) return null;
+  const points = (Array.isArray(rawRoute.points) ? rawRoute.points : [])
+    .filter((point) => point && typeof point === 'object' && point.siteNumber !== undefined && point.siteNumber !== null && point.siteNumber !== '');
+  return points.length ? { ...rawRoute, points } : null;
+}
+
 function buildCenterState(spots, sitePoints) {
+  const safeSitePoints = (Array.isArray(sitePoints) ? sitePoints : []).filter((item) => item && typeof item === 'object');
   const favoriteIds = getValidIds(getFavoriteSpotIds(), spots);
   const visitedIds = getValidIds(getVisitedSpotIds(), spots);
   const favorites = new Set(favoriteIds);
   const visited = new Set(visitedIds);
   const spotById = new Map(spots.map((spot) => [spot.id, spot]));
   const notes = getAllSpotNotes();
-  const selectedRoute = wx.getStorageSync('selectedTourRoute') || null;
+  const selectedRoute = normalizeSelectedRoute(wx.getStorageSync('selectedTourRoute'));
   return {
     favoriteSpots: spots.filter((spot) => favorites.has(spot.id)),
     visitedSpots: spots.filter((spot) => visited.has(spot.id)),
@@ -31,7 +40,8 @@ function buildCenterState(spots, sitePoints) {
     totalCount: spots.length,
     progressPercent: spots.length ? Math.round(visitedIds.length / spots.length * 100) : 0,
     selectedRoute,
-    routeProgress: buildRouteProgress(selectedRoute, sitePoints, visitedIds),
+    routeProgress: selectedRoute && safeSitePoints.length ? buildRouteProgress(selectedRoute, safeSitePoints, visitedIds) : null,
+    studyOverview: getStudyOverview(spots, safeSitePoints),
   };
 }
 
@@ -39,7 +49,7 @@ Page({
   data: {
     spots: [], sitePoints: [], favoriteSpots: [], visitedSpots: [], recentSpots: [], notedSpots: [],
     visitedCount: 0, totalCount: 0, progressPercent: 0,
-    selectedRoute: null, routeProgress: null,
+    selectedRoute: null, routeProgress: null, studyOverview: null,
     offlineNotice: '', loading: true, error: '',
     displayClass: '', displaySettings: { fontSize: 'normal', highContrast: false },
   },
@@ -58,19 +68,26 @@ Page({
   },
   async loadData() {
     this.setData({ loading: true, error: '', offlineNotice: '' });
-    try {
-      const [spotResult, mapResult] = await Promise.all([getSpots(), getSiteMap()]);
-      const spots = spotResult.data;
-      const sitePoints = mapResult.data;
-      this.setData({
-        spots, sitePoints,
-        ...buildCenterState(spots, sitePoints),
-        offlineNotice: spotResult._cache?.notice || mapResult._cache?.notice || '',
-        loading: false,
-      });
-    } catch (error) {
-      this.setData({ loading: false, error: getErrorMessage(error, '暂时无法读取游览资料。') });
+    const [spotOutcome, mapOutcome] = await Promise.all([
+      getSpots().then((value) => ({ ok: true, value })).catch((error) => ({ ok: false, error })),
+      getSiteMap().then((value) => ({ ok: true, value })).catch((error) => ({ ok: false, error })),
+    ]);
+    if (!spotOutcome.ok) {
+      this.setData({ loading: false, error: getErrorMessage(spotOutcome.error, '暂时无法读取游览资料。') });
+      return;
     }
+    const spotValue = spotOutcome.value || {};
+    const spots = Array.isArray(spotValue.data) ? spotValue.data : [];
+    const mapValue = mapOutcome.ok ? (mapOutcome.value || {}) : null;
+    const sitePoints = mapValue && Array.isArray(mapValue.data) ? mapValue.data : [];
+    const notices = [spotValue._cache?.notice, mapValue?._cache?.notice];
+    if (!mapValue) notices.push('点位资料未能更新，路线进度与研学回顾可能不完整。');
+    this.setData({
+      spots, sitePoints,
+      ...buildCenterState(spots, sitePoints),
+      offlineNotice: notices.filter(Boolean).join(' '),
+      loading: false,
+    });
   },
   refreshLocalState() {
     this.setData(buildCenterState(this.data.spots, this.data.sitePoints));
@@ -88,6 +105,23 @@ Page({
   },
   openRoute() {
     wx.switchTab({ url: '/pages/guide/index' });
+  },
+  openSpots() {
+    wx.navigateTo({ url: '/pages/spots/index' });
+  },
+  handlePendingAction(event) {
+    const action = event.currentTarget.dataset.action;
+    if (action === 'ar') {
+      wx.switchTab({ url: '/pages/panoramas/index' });
+      return;
+    }
+    if (action === 'route') {
+      wx.switchTab({ url: '/pages/guide/index' });
+      return;
+    }
+    if (action === 'spots') {
+      wx.navigateTo({ url: '/pages/spots/index' });
+    }
   },
   clearRoute() {
     wx.showModal({
@@ -109,7 +143,7 @@ Page({
     this.confirmClear('清空全部私人记录？', '所有景点评分和私人笔记都会被清除，收藏与游览进度不受影响。', () => clearSpotNotes());
   },
   clearAll() {
-    this.confirmClear('清空全部本机游览记录？', '收藏、已游览进度、当前路线、最近浏览和私人记录都会被清除，且无法撤销。', () => {
+    this.confirmClear('清空全部本机游览记录？', '收藏、已游览进度、当前路线、最近浏览和私人记录都会被清除，且无法撤销。AR 观察记录不会被清除。', () => {
       clearFavoriteSpotIds();
       clearVisitedSpotIds();
       clearSpotNotes();

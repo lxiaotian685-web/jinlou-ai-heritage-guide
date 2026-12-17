@@ -26,14 +26,14 @@
         <view class="map-wash"></view>
         <canvas id="routeCanvas" type="2d" class="route-canvas"></canvas>
         <text class="map-label serif">手绘示意图</text>
-        <text wx:if="{{selectedRoute}}" class="route-badge">游线预览</text>
-        <block wx:if="{{selectedRoute}}">
-          <view wx:for="{{routeDisplayPoints}}" wx:key="number" class="poi route-poi {{item.isVisited ? 'visited' : ''}} {{item.isCurrent ? 'current' : ''}}" style="left:{{item.positionX}}%;top:{{item.positionY}}%;" data-number="{{item.siteNumber}}" bindtap="selectPoint" hover-class="route-poi--press" aria-role="button" aria-label="景点 {{item.name}}">
+        <text wx:if="{{selectedRoute && routeDisplayPoints.length}}" class="route-badge">游线预览</text>
+        <block wx:if="{{routeDisplayPoints.length}}">
+          <view wx:for="{{routeDisplayPoints}}" wx:key="stopKey" class="poi route-poi {{item.isVisited ? 'visited' : ''}} {{item.isCurrent ? 'current' : ''}}" style="left:{{item.positionX}}%;top:{{item.positionY}}%;" data-number="{{item.siteNumber}}" bindtap="selectPoint" hover-class="route-poi--press" aria-role="button" aria-label="景点 {{item.name}}{{item.statusText ? '，' + item.statusText : ''}}">
             <text class="poi-number">{{item.number}}</text><text>{{item.name}}</text>
           </view>
         </block>
         <block wx:else>
-          <view wx:for="{{sitePoints}}" wx:key="number" class="site-dot" style="left:{{item.positionX}}%;top:{{item.positionY}}%;" data-number="{{item.number}}" bindtap="selectPoint" hover-class="site-dot--press" aria-role="button" aria-label="地图点位 {{item.number}}">{{item.number}}</view>
+          <view wx:for="{{sitePoints}}" wx:key="number" class="site-dot" style="left:{{item.positionX}}%;top:{{item.positionY}}%;" data-number="{{item.number}}" bindtap="selectPoint" hover-class="site-dot--press" aria-role="button" aria-label="地图点位 {{item.number}}，{{item.name}}">{{item.number}}</view>
         </block>
       </view>
       <view class="arc-caption map-caption">
@@ -42,95 +42,143 @@
       </view>
     </view>
 
-    <view class="guide-notice">
+    <view wx:if="{{mapNotice}}" class="guide-notice">
       <view class="guide-notice__mark"></view>
       <text class="guide-notice__text">{{mapNotice || '正在读取现场景点分布…'}}</text>
     </view>
 
     <view class="arc-head guide-heading">
       <text class="arc-head__index">01</text>
+      <text class="arc-head__label">当前游线</text>
+      <view class="arc-head__rule"></view>
+      <text class="arc-head__meta">ROUTE</text>
+    </view>
+
+    <view wx:if="{{selectedRoute}}" class="selected-route arc-card arc-card--ticks">
+      <text class="arc-ghost-num selected-route__ghost">01</text>
+      <view class="selected-head">
+        <view class="selected-copy">
+          <text class="arc-eyebrow">{{selectedRoute.personalized ? '个性规划游线' : '当前推荐游线'}}</text>
+          <text class="selected-name serif">{{selectedRoute.name}}</text>
+          <text wx:if="{{selectedRoute.theme}}" class="selected-theme">{{selectedRoute.theme}}</text>
+        </view>
+        <button class="text-btn" bindtap="clearRoute" aria-label="清除当前路线">清除路线</button>
+      </view>
+
+      <view wx:if="{{!routeProgress && (mapLoading || mapError)}}" class="route-state-note">
+        <text class="route-state-note__text">{{mapLoading ? '正在读取点位资料，加载完成后计算路线进度…' : '点位资料未能读取，暂时无法计算路线进度。'}}</text>
+      </view>
+
+      <view wx:if="{{routeProgress && routeProgress.points.length}}" class="route-progress">
+        <view class="progress-head">
+          <text class="progress-label">已完成</text>
+          <view class="progress-nums">
+            <text class="progress-completed serif">{{routeProgress.completedCount}}</text>
+            <text class="progress-total serif">/ {{routeProgress.totalCount}}</text>
+          </view>
+        </view>
+        <view class="progress-track">
+          <view class="progress-value" style="width:{{routeProgress.progressPercent}}%;"></view>
+        </view>
+        <view wx:if="{{routeProgress.isComplete}}" class="route-complete">
+          <text class="complete-title serif">这条路线已全部游览</text>
+          <text class="complete-note">你可以选择另一条推荐路线继续探索。</text>
+        </view>
+        <view wx:elif="{{routeProgress.currentStop}}" class="route-now">
+          <view class="now-copy">
+            <text class="now-label">当前站</text>
+            <text class="now-name serif">{{routeProgress.currentStop.name}}</text>
+            <text class="next-stop">下一站：{{routeProgress.nextStop ? routeProgress.nextStop.name : '本路线终点站'}}</text>
+          </view>
+          <button class="arc-btn route-now__btn" bindtap="openCurrentStop">查看当前站</button>
+        </view>
+      </view>
+
+      <view wx:if="{{routeStops.length}}" class="selected-stops">
+        <view wx:for="{{routeStops}}" wx:key="stopKey" class="selected-stop {{item.isVisited ? 'visited' : ''}} {{item.isCurrent ? 'current' : ''}}">
+          <text class="stop-number serif">{{item.number}}</text>
+          <text class="stop-name">{{item.name}}</text>
+          <text class="stop-status">{{item.statusText}}</text>
+        </view>
+      </view>
+      <view wx:else class="selected-empty">
+        <text class="selected-empty__text">这条路线暂无可显示的点位，请在推荐游线中重新选择。</text>
+        <button class="arc-btn arc-btn--ghost selected-empty__btn" bindtap="openRoutes">重新选择路线</button>
+      </view>
+
+      <text class="selected-notice">编号不代表游览顺序；路线为资料参考，须景区确认和现场实走</text>
+    </view>
+
+    <view wx:else class="arc-empty route-empty">
+      <text class="arc-eyebrow">NO ROUTE</text>
+      <text class="route-empty__title serif">还没有选择路线</text>
+      <view class="arc-empty__rule"></view>
+      <text class="route-empty__note">选择一条推荐游线，或按同行人与兴趣生成个性路线。地图会标出当前站、下一站和已完成点位。</text>
+      <view class="route-empty__actions">
+        <button class="arc-btn route-empty__btn" bindtap="openRoutes">查看推荐游线</button>
+        <button class="arc-btn arc-btn--ghost route-empty__btn" bindtap="openItinerary">个性规划</button>
+      </view>
+    </view>
+
+    <view class="arc-head guide-heading">
+      <text class="arc-head__index">02</text>
       <text class="arc-head__label">点位</text>
       <view class="arc-head__rule"></view>
-      <text class="arc-head__meta">{{sitePoints.length}} SITES</text>
+      <text wx:if="{{mapLoading}}" class="arc-head__meta">READING</text>
+      <text wx:elif="{{mapError}}" class="arc-head__meta">UNAVAILABLE</text>
+      <text wx:else class="arc-head__meta">{{sitePoints.length}} SITES</text>
     </view>
 
-    <view wx:if="{{activePoint}}" class="point-sheet arc-card arc-card--ticks">
-      <view class="point-sheet__top">
-        <text class="arc-eyebrow">景点 {{activePoint.number}} · SELECTED</text>
-        <button class="text-btn" bindtap="clearPoint">关闭</button>
-      </view>
-      <text class="point-sheet__name serif">{{activePoint.name}}</text>
-      <view class="arc-hair point-sheet__hair"></view>
-      <view class="point-sheet__foot">
-        <text class="point-sheet__note">地图点位 · 手绘示意</text>
-        <button class="arc-btn point-sheet__open" bindtap="openPointSpot">查看景点</button>
-      </view>
+    <view wx:if="{{mapLoading}}" class="guide-state arc-card arc-card--ticks">
+      <text class="arc-eyebrow">READING SITE MAP</text>
+      <text class="guide-state__title serif">正在读取现场点位…</text>
+      <view class="guide-state__line"></view>
+      <text class="guide-state__note">正在整理手绘示意图与点位编号的对应关系。</text>
     </view>
 
-    <view wx:if="{{sitePoints.length}}" class="point-list arc-card">
-      <view class="point-list__head">
-        <text class="arc-eyebrow">POINT INDEX</text>
-        <text class="point-list__count">{{sitePoints.length}} 处</text>
-      </view>
-      <view class="arc-hair"></view>
-      <view class="point-list__grid">
-        <view wx:for="{{sitePoints}}" wx:key="number" class="point-item" data-number="{{item.number}}" bindtap="selectPoint" hover-class="point-item--press" hover-stay-time="80" aria-role="button" aria-label="点位 {{item.number}}，{{item.name}}">
-          <text class="point-number serif">{{item.number}}</text>
-          <text class="point-name">{{item.name}}</text>
-        </view>
-      </view>
+    <view wx:elif="{{mapError}}" class="arc-empty guide-state">
+      <text class="arc-eyebrow">MAP UNAVAILABLE</text>
+      <text class="guide-state__title serif">现场点位未能读取</text>
+      <text class="guide-state__body">{{mapError}}</text>
+      <text class="guide-state__note">当前没有可用的缓存数据，请检查网络后重新加载。</text>
+      <view class="arc-empty__rule"></view>
+      <button class="arc-btn guide-state__btn" bindtap="loadSiteMap">重新加载</button>
     </view>
 
-    <block wx:if="{{selectedRoute}}">
-      <view class="arc-head guide-heading">
-        <text class="arc-head__index">02</text>
-        <text class="arc-head__label">当前游线</text>
-        <view class="arc-head__rule"></view>
-        <text class="arc-head__meta">ROUTE</text>
+    <view wx:elif="{{!sitePoints.length}}" class="arc-empty guide-state">
+      <text class="arc-eyebrow">NO SITE POINTS</text>
+      <text class="guide-state__title serif">暂无可显示的点位资料</text>
+      <text class="guide-state__note">请稍后重新加载；地图仍为手绘布局示意。</text>
+      <view class="arc-empty__rule"></view>
+      <button class="arc-btn arc-btn--ghost guide-state__btn" bindtap="loadSiteMap">重新加载</button>
+    </view>
+
+    <block wx:else>
+      <view wx:if="{{activePoint}}" class="point-sheet arc-card arc-card--ticks">
+        <view class="point-sheet__top">
+          <text class="arc-eyebrow">景点 {{activePoint.number}} · SELECTED</text>
+          <button class="text-btn" bindtap="clearPoint" aria-label="关闭点位说明">关闭</button>
+        </view>
+        <text class="point-sheet__name serif">{{activePoint.name}}</text>
+        <view class="arc-hair point-sheet__hair"></view>
+        <view class="point-sheet__foot">
+          <text class="point-sheet__note">地图点位 · 手绘示意</text>
+          <button class="arc-btn point-sheet__open" bindtap="openPointSpot">查看景点</button>
+        </view>
       </view>
 
-      <view class="selected-route arc-card arc-card--ticks">
-        <text class="arc-ghost-num selected-route__ghost">02</text>
-        <view class="selected-head">
-          <view class="selected-copy">
-            <text class="arc-eyebrow">当前推荐游线</text>
-            <text class="selected-name serif">{{selectedRoute.name}}</text>
-            <text class="selected-theme">{{selectedRoute.theme}}</text>
-          </view>
-          <button class="text-btn" bindtap="clearRoute">清除</button>
+      <view class="point-list arc-card">
+        <view class="point-list__head">
+          <text class="arc-eyebrow">POINT INDEX</text>
+          <text class="point-list__count">{{sitePoints.length}} 处</text>
         </view>
-
-        <view wx:if="{{routeProgress}}" class="route-progress">
-          <view class="progress-head">
-            <text class="progress-label">路线进度</text>
-            <view class="progress-nums">
-              <text class="progress-completed serif">{{routeProgress.completedCount}}</text>
-              <text class="progress-total serif">/ {{routeProgress.totalCount}}</text>
-            </view>
-          </view>
-          <view class="progress-track"><view class="progress-value" style="width:{{routeProgress.progressPercent}}%;"></view></view>
-          <view wx:if="{{routeProgress.isComplete}}" class="route-complete">
-            <text class="complete-title serif">这条路线已全部游览</text>
-            <text class="complete-note">你可以选择另一条推荐路线继续探索。</text>
-          </view>
-          <view wx:else class="route-now">
-            <view class="now-copy">
-              <text class="now-label">当前站</text>
-              <text class="now-name serif">{{routeProgress.currentStop.name}}</text>
-              <text class="next-stop">下一站：{{routeProgress.nextStop ? routeProgress.nextStop.name : '本路线终点'}}</text>
-            </view>
-            <button class="arc-btn route-now__btn" bindtap="openCurrentStop">查看当前站</button>
+        <view class="arc-hair"></view>
+        <view class="point-list__grid">
+          <view wx:for="{{sitePoints}}" wx:key="number" class="point-item" data-number="{{item.number}}" bindtap="selectPoint" hover-class="point-item--press" hover-stay-time="80" aria-role="button" aria-label="点位 {{item.number}}，{{item.name}}">
+            <text class="point-number serif">{{item.number}}</text>
+            <text class="point-name">{{item.name}}</text>
           </view>
         </view>
-
-        <view class="selected-stops">
-          <view wx:for="{{routeDisplayPoints}}" wx:key="number" class="selected-stop {{item.isVisited ? 'visited' : ''}} {{item.isCurrent ? 'current' : ''}}">
-            <text class="stop-number serif">{{item.number}}</text>
-            <text class="stop-name">{{item.name}}</text>
-            <text class="stop-status">{{item.isVisited ? '已完成' : (item.isCurrent ? '当前站' : '待游览')}}</text>
-          </view>
-        </view>
-        <text class="selected-notice">编号不代表游览顺序；路线为资料参考，须景区确认和现场实走</text>
       </view>
     </block>
 
