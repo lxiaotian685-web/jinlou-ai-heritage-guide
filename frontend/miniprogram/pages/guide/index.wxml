@@ -65,8 +65,8 @@
         <button class="text-btn" bindtap="clearRoute" aria-label="清除当前路线">清除路线</button>
       </view>
 
-      <view wx:if="{{!routeProgress && (mapLoading || mapError)}}" class="route-state-note">
-        <text class="route-state-note__text">{{mapLoading ? '正在读取点位资料，加载完成后计算路线进度…' : '点位资料未能读取，暂时无法计算路线进度。'}}</text>
+      <view wx:if="{{!routeProgress && (mapLoading || mapError || !sitePoints.length)}}" class="route-state-note">
+        <text class="route-state-note__text">{{mapLoading ? '正在读取点位资料，加载完成后计算路线进度…' : '暂时无法读取路线进度。'}}</text>
       </view>
 
       <view wx:if="{{routeProgress && routeProgress.points.length}}" class="route-progress">

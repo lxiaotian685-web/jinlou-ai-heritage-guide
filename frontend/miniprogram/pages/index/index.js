@@ -3,6 +3,8 @@ const { getHome, getSiteMap, getErrorMessage } = require('../../services/api');
 const { getVisitedSpotIds } = require('../../utils/visit-progress');
 const { buildRouteProgress } = require('../../utils/route-progress');
 
+const ROUTE_PROGRESS_UNAVAILABLE = '暂时无法读取路线进度';
+
 const DEFAULT_HERO_IMAGES = [
   '/images/jinlou-home-slide-1.jpg',
   '/images/jinlou-home-slide-2.jpg',
@@ -111,15 +113,25 @@ Page({
     try {
       const mapResult = await getSiteMap();
       if (this._continueRequestToken !== requestToken) return;
-      const progress = buildRouteProgress(selectedRoute, mapResult.data, getVisitedSpotIds());
+      const sitePoints = (Array.isArray(mapResult?.data) ? mapResult.data : [])
+        .filter((item) => item && typeof item === 'object');
+      const progress = sitePoints.length
+        ? buildRouteProgress(selectedRoute, sitePoints, getVisitedSpotIds())
+        : null;
+      if (!progress || !progress.totalCount) {
+        this.setData({ continueCard: {
+          type: 'route', title: routeTitle, description: ROUTE_PROGRESS_UNAVAILABLE, buttonText: '继续路线',
+        } });
+        return;
+      }
       this.setData({ continueCard: {
         type: 'route', title: routeTitle,
-        description: progress?.isComplete ? '这条路线已经全部完成' : `已完成 ${progress?.completedCount || 0}/${progress?.totalCount || 0}${progress?.currentStop ? ` · 当前：${progress.currentStop.name}` : ''}`,
+        description: progress.isComplete ? '这条路线已经全部完成' : `已完成 ${progress.completedCount}/${progress.totalCount}${progress.currentStop ? ` · 当前：${progress.currentStop.name}` : ''}`,
         buttonText: '继续路线',
       } });
     } catch (_error) {
       if (this._continueRequestToken !== requestToken) return;
-      this.setData({ continueCard: { type: 'route', title: routeTitle, description: '路线进度暂时无法读取', buttonText: '继续路线' } });
+      this.setData({ continueCard: { type: 'route', title: routeTitle, description: ROUTE_PROGRESS_UNAVAILABLE, buttonText: '继续路线' } });
     }
   },
   continueVisit() {
