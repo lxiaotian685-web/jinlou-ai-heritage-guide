@@ -55,14 +55,77 @@
         </view>
       </view>
 
+      <view wx:if="{{studyOverview}}" class="vc-study arc-card arc-card--ticks">
+        <view class="vc-study__head">
+          <view class="vc-card__heading">
+            <text class="arc-eyebrow">STUDY RECAP / 研学回顾</text>
+            <text class="vc-study__title serif">研学回顾</text>
+          </view>
+          <view class="arc-tag {{studyOverview.hasAnyRecord ? 'arc-tag--red' : ''}}"><text>{{studyOverview.hasAnyRecord ? '本机记录' : '待开始'}}</text></view>
+        </view>
+
+        <view wx:if="{{!studyOverview.hasAnyRecord}}" class="vc-study__empty arc-empty">
+          <text class="vc-empty__title serif">还没有研学记录</text>
+          <view class="arc-empty__rule"></view>
+          <text class="vc-empty__note">完成 AR 木雕观察，或把景点记录为已看后，这里会整理你的本机研学回顾。</text>
+          <view class="vc-study__empty-actions">
+            <button class="arc-btn vc-study__action-btn" data-action="ar" bindtap="handlePendingAction">开始 AR木雕寻宝</button>
+            <button class="arc-btn arc-btn--ghost vc-study__action-btn" data-action="spots" bindtap="handlePendingAction">查看全部景点</button>
+          </view>
+        </view>
+
+        <block wx:else>
+          <view class="vc-study__block">
+            <text class="vc-study__label">已看景点 · {{studyOverview.visitedCount}} / {{studyOverview.totalCount}}</text>
+            <view wx:if="{{studyOverview.visitedSpots.length}}" class="vc-study__tags">
+              <view wx:for="{{studyOverview.visitedSpots}}" wx:key="id" class="arc-tag vc-study__tag"><text>{{item.name}}</text></view>
+            </view>
+            <text wx:else class="vc-study__muted">还没有记录已看景点。</text>
+          </view>
+
+          <view class="vc-study__block">
+            <view class="vc-study__block-head">
+              <text class="vc-study__label">观察任务 · 金楼木雕观察任务</text>
+              <text class="vc-study__status {{studyOverview.arTask.completed ? 'is-done' : ''}}">{{studyOverview.arTask.completed ? (studyOverview.arTask.completedAtLabel ? '已完成 · ' + studyOverview.arTask.completedAtLabel : '已完成') : '待完成'}}</text>
+            </view>
+            <view class="vc-study__hotspots">
+              <view wx:for="{{studyOverview.arTask.hotspots}}" wx:key="id" class="vc-study__hotspot {{item.visited ? 'is-visited' : ''}}">
+                <text class="vc-study__hotspot-num serif">{{item.number}}</text>
+                <text class="vc-study__hotspot-title">{{item.title}}</text>
+                <text class="vc-study__hotspot-state">{{item.visited ? '✓ 已找到' : '未找到'}}</text>
+              </view>
+            </view>
+            <text class="vc-study__hint">已找到 {{studyOverview.arTask.visitedCount}} / {{studyOverview.arTask.hotspotTotal}} 枚观察线索</text>
+            <button class="arc-btn arc-btn--ghost vc-study__task-btn" data-action="ar" bindtap="handlePendingAction">{{studyOverview.arTask.completed ? '再次体验 AR木雕寻宝' : '继续 AR木雕寻宝'}}</button>
+          </view>
+
+          <view class="vc-study__block">
+            <text class="vc-study__label">待继续内容</text>
+            <view wx:if="{{studyOverview.pendingItems.length}}" class="vc-study__pending">
+              <view wx:for="{{studyOverview.pendingItems}}" wx:key="key" class="vc-study__pending-row">
+                <view class="vc-study__pending-copy">
+                  <text class="vc-study__pending-title">{{item.title}}</text>
+                  <text class="vc-study__pending-desc">{{item.description}}</text>
+                </view>
+                <button class="arc-btn arc-btn--ghost vc-study__pending-btn" data-action="{{item.action}}" bindtap="handlePendingAction">{{item.actionText}}</button>
+              </view>
+            </view>
+            <text wx:else class="vc-study__muted">本机记录里暂无可继续的任务</text>
+          </view>
+        </block>
+
+        <text class="vc-study__disclaimer">{{studyOverview.disclaimer}}</text>
+      </view>
+
       <view wx:if="{{selectedRoute}}" class="vc-route arc-card arc-card--ticks">
         <view class="vc-route__head">
           <view class="vc-route__copy">
             <text class="arc-eyebrow">CURRENT ROUTE</text>
             <text class="vc-route__name serif">{{selectedRoute.name}}</text>
           </view>
-          <button class="vc-text-action" bindtap="clearRoute">清除路线</button>
+          <button class="vc-text-action" bindtap="clearRoute" aria-label="清除当前路线">清除路线</button>
         </view>
+        <text wx:if="{{!routeProgress}}" class="vc-route__note">点位资料暂未更新，暂时无法计算路线进度。</text>
         <view wx:if="{{routeProgress}}" class="vc-route__summary">
           <view class="vc-route__row">
             <text class="vc-route__key">已完成</text>
@@ -88,7 +151,7 @@
         <text class="arc-eyebrow">NO ROUTE</text>
         <text class="vc-empty__title serif">还没有选择路线</text>
         <view class="arc-empty__rule"></view>
-        <text class="vc-empty__note">可以从“推荐路线”选择一条路线后开始游览。</text>
+        <text class="vc-empty__note">可以从“推荐游线”选择一条路线后开始游览。</text>
         <button class="arc-btn arc-btn--ghost vc-route-empty__btn" bindtap="openRoute">去选一条路线</button>
       </view>
 
@@ -98,7 +161,7 @@
             <text class="arc-eyebrow">01 · FAVORITES / 收藏</text>
             <text class="vc-card__title serif">我的收藏 · {{favoriteSpots.length}}</text>
           </view>
-          <button wx:if="{{favoriteSpots.length}}" class="vc-text-action" bindtap="clearFavorites">全部清除</button>
+          <button wx:if="{{favoriteSpots.length}}" class="vc-text-action" bindtap="clearFavorites" aria-label="清空全部收藏">全部清除</button>
         </view>
         <view wx:if="{{favoriteSpots.length}}" class="vc-list">
           <view wx:for="{{favoriteSpots}}" wx:key="id" class="vc-row">
@@ -106,12 +169,13 @@
               <text class="vc-row__name">{{item.name}}</text>
               <text class="vc-row__meta">{{item.category}}</text>
             </view>
-            <button class="arc-btn arc-btn--ghost vc-row__action" data-id="{{item.id}}" bindtap="removeFavorite">取消收藏</button>
+            <button class="arc-btn arc-btn--ghost vc-row__action" data-id="{{item.id}}" bindtap="removeFavorite" aria-label="取消收藏 {{item.name}}">取消收藏</button>
           </view>
         </view>
         <view wx:else class="arc-empty vc-list-empty">
           <text class="vc-empty__title serif">还没有收藏景点</text>
           <view class="arc-empty__rule"></view>
+          <button class="arc-btn arc-btn--ghost vc-empty__btn" bindtap="openSpots" hover-class="vc-empty__btn--press" hover-stay-time="80">去景点列表</button>
         </view>
       </view>
 
@@ -133,6 +197,7 @@
         <view wx:else class="arc-empty vc-list-empty">
           <text class="vc-empty__title serif">还没有浏览记录</text>
           <view class="arc-empty__rule"></view>
+          <button class="arc-btn arc-btn--ghost vc-empty__btn" bindtap="openSpots" hover-class="vc-empty__btn--press" hover-stay-time="80">去景点列表</button>
         </view>
       </view>
 
@@ -142,7 +207,7 @@
             <text class="arc-eyebrow">03 · NOTES / 手记</text>
             <text class="vc-card__title serif">私人记录 · {{notedSpots.length}}</text>
           </view>
-          <button wx:if="{{notedSpots.length}}" class="vc-text-action" bindtap="clearNotes">全部清除</button>
+          <button wx:if="{{notedSpots.length}}" class="vc-text-action" bindtap="clearNotes" aria-label="清空全部私人记录">全部清除</button>
         </view>
         <view wx:if="{{notedSpots.length}}" class="vc-list">
           <view wx:for="{{notedSpots}}" wx:key="id" class="vc-note-row" data-id="{{item.id}}" bindtap="openSpot" hover-class="vc-note-row--press" hover-stay-time="80" aria-role="button" aria-label="查看景点 {{item.name}} 的私人记录">
@@ -156,6 +221,7 @@
         <view wx:else class="arc-empty vc-list-empty">
           <text class="vc-empty__title serif">还没有评分或私人笔记</text>
           <view class="arc-empty__rule"></view>
+          <button class="arc-btn arc-btn--ghost vc-empty__btn" bindtap="openSpots" hover-class="vc-empty__btn--press" hover-stay-time="80">去景点列表</button>
         </view>
       </view>
 
@@ -165,7 +231,7 @@
             <text class="arc-eyebrow">04 · VISITED / 足迹</text>
             <text class="vc-card__title serif">已游览 · {{visitedSpots.length}}</text>
           </view>
-          <button wx:if="{{visitedSpots.length}}" class="vc-text-action" bindtap="clearVisited">清空进度</button>
+          <button wx:if="{{visitedSpots.length}}" class="vc-text-action" bindtap="clearVisited" aria-label="清空游览进度">清空进度</button>
         </view>
         <view wx:if="{{visitedSpots.length}}" class="vc-list">
           <view wx:for="{{visitedSpots}}" wx:key="id" class="vc-row">
@@ -173,19 +239,20 @@
               <text class="vc-row__name">{{item.name}}</text>
               <text class="vc-row__meta">{{item.category}}</text>
             </view>
-            <button class="arc-btn arc-btn--ghost vc-row__action" data-id="{{item.id}}" bindtap="removeVisited">取消记录</button>
+            <button class="arc-btn arc-btn--ghost vc-row__action" data-id="{{item.id}}" bindtap="removeVisited" aria-label="取消已游览记录 {{item.name}}">取消记录</button>
           </view>
         </view>
         <view wx:else class="arc-empty vc-list-empty">
           <text class="vc-empty__title serif">还没有已游览记录</text>
           <view class="arc-empty__rule"></view>
+          <button class="arc-btn arc-btn--ghost vc-empty__btn" bindtap="openSpots" hover-class="vc-empty__btn--press" hover-stay-time="80">去景点列表</button>
         </view>
       </view>
 
       <view class="vc-data arc-card">
         <text class="arc-eyebrow">LOCAL DATA / 本机</text>
         <text class="vc-data__title serif">本机数据管理</text>
-        <text class="vc-data__body">只清除这台手机中的收藏、游览进度、路线、浏览记录和私人笔记，不会修改景区内容。</text>
+        <text class="vc-data__body">只清除这台手机中的收藏、游览进度、路线、浏览记录和私人笔记，不会修改景区内容。AR 观察记录不会被清除。</text>
         <button class="arc-btn arc-btn--ghost vc-danger" bindtap="clearAll">清空全部本机游览记录</button>
       </view>
 
@@ -194,8 +261,8 @@
         <text class="vc-display__title serif">显示设置</text>
         <text class="vc-display__body">设置会保存在当前手机，也可以在首页快速切换。</text>
         <view class="vc-segmented" aria-role="group" aria-label="字号设置">
-          <button class="vc-segment {{displaySettings.fontSize === 'normal' ? 'is-active' : ''}}" data-size="normal" bindtap="setFontSize">标准</button>
-          <button class="vc-segment {{displaySettings.fontSize === 'large' ? 'is-active' : ''}}" data-size="large" bindtap="setFontSize">大字</button>
+          <button class="vc-segment {{displaySettings.fontSize === 'normal' ? 'is-active' : ''}}" data-size="normal" bindtap="setFontSize" aria-label="{{displaySettings.fontSize === 'normal' ? '标准字号，当前已选中' : '切换为标准字号'}}">标准</button>
+          <button class="vc-segment {{displaySettings.fontSize === 'large' ? 'is-active' : ''}}" data-size="large" bindtap="setFontSize" aria-label="{{displaySettings.fontSize === 'large' ? '大字模式，当前已选中' : '切换为大字模式'}}">大字</button>
         </view>
         <button class="vc-contrast {{displaySettings.highContrast ? 'is-active' : ''}}" bindtap="toggleContrast">{{displaySettings.highContrast ? '关闭高对比度' : '开启高对比度'}}</button>
       </view>

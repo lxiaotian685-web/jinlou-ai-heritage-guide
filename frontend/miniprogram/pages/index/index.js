@@ -1,7 +1,9 @@
 const { getDisplaySettings, saveDisplaySettings, getDisplayClass } = require('../../utils/display-settings');
-const { getHome, getSiteMap } = require('../../services/api');
+const { getHome, getSiteMap, getErrorMessage } = require('../../services/api');
 const { getVisitedSpotIds } = require('../../utils/visit-progress');
 const { buildRouteProgress } = require('../../utils/route-progress');
+
+const ROUTE_PROGRESS_UNAVAILABLE = '暂时无法读取路线进度';
 
 const DEFAULT_HERO_IMAGES = [
   '/images/jinlou-home-slide-1.jpg',
@@ -27,7 +29,12 @@ function buildHeroSlides(primaryImage, configuredImages) {
 
 Page({
   data: {
+    displayClass: '',
     continueCard: null,
+    homeLoading: false,
+    homeNotice: '',
+    homeError: '',
+    homeHasRemote: false,
     home: {
       heroImage: DEFAULT_HERO_IMAGES[0],
       title: '一座金楼，半部岭南往事',
@@ -41,7 +48,7 @@ Page({
   onLoad() {
     if (wx.getStorageSync('onboardingSeen')) return;
     wx.setStorageSync('onboardingSeen', true);
-    wx.showModal({ title: '欢迎使用碧江金楼导览', content: '你可以查看景点、收藏和标记已游览，选择参考路线，并在“我的游览”集中查看进度。', showCancel: false });
+    wx.showModal({ title: '欢迎使用碧江金楼导览', content: '你可以开始游览、规划路线或开始研学，也能收藏景点、标记已游览，并在“我的游览”集中查看进度。', showCancel: false });
   },
   onShow() {
     this.setData({ displayClass: getDisplayClass(), displaySettings: getDisplaySettings() });
@@ -49,15 +56,40 @@ Page({
     this.loadContinueCard();
   },
   async loadHome() {
+    if (this._homeLoading) return;
+    this._homeLoading = true;
+    this.setData({ homeLoading: true });
     try {
       const result = await getHome();
-      if (result?.data) {
-        const home = { ...this.data.home, ...result.data };
-        const heroSlides = buildHeroSlides(home.heroImage, home.heroImages);
-        this.setData({ home, heroSlides, activeHero: heroSlides[0], heroCurrent: 0 });
+      if (!result?.data) {
+        this.setData({
+          homeLoading: false,
+          homeNotice: '',
+          homeError: '首页内容暂时无法读取，请稍后重试。',
+        });
+        return;
       }
-    } catch (_error) {
-      // 云端首页配置未启用时保留包内默认图和文字。
+      const home = { ...this.data.home, ...result.data };
+      const heroSlides = buildHeroSlides(home.heroImage, home.heroImages);
+      this.setData({
+        home,
+        heroSlides,
+        activeHero: heroSlides[0],
+        heroCurrent: 0,
+        homeLoading: false,
+        homeNotice: result._cache?.notice || '',
+        homeError: '',
+        homeHasRemote: true,
+      });
+    } catch (error) {
+      // 云端首页配置未启用或断网时，保留包内默认图文，并给出可重试提示。
+      this.setData({
+        homeLoading: false,
+        homeNotice: '',
+        homeError: getErrorMessage(error, '网络不可用，请稍后重试。'),
+      });
+    } finally {
+      this._homeLoading = false;
     }
   },
   handleHeroChange(event) {
@@ -70,18 +102,36 @@ Page({
     this.setData({ displaySettings, displayClass: getDisplayClass() });
   },
   async loadContinueCard() {
-    const selectedRoute = wx.getStorageSync('selectedTourRoute') || null;
+    const rawRoute = wx.getStorageSync('selectedTourRoute') || null;
+    const selectedRoute = rawRoute && typeof rawRoute === 'object' && !Array.isArray(rawRoute) && Array.isArray(rawRoute.points)
+      ? rawRoute
+      : null;
+    const requestToken = (this._continueRequestToken || 0) + 1;
+    this._continueRequestToken = requestToken;
     if (!selectedRoute) return this.setData({ continueCard: null });
+    const routeTitle = typeof selectedRoute.name === 'string' && selectedRoute.name.trim() ? selectedRoute.name.trim() : '当前路线';
     try {
       const mapResult = await getSiteMap();
-      const progress = buildRouteProgress(selectedRoute, mapResult.data, getVisitedSpotIds());
+      if (this._continueRequestToken !== requestToken) return;
+      const sitePoints = (Array.isArray(mapResult?.data) ? mapResult.data : [])
+        .filter((item) => item && typeof item === 'object');
+      const progress = sitePoints.length
+        ? buildRouteProgress(selectedRoute, sitePoints, getVisitedSpotIds())
+        : null;
+      if (!progress || !progress.totalCount) {
+        this.setData({ continueCard: {
+          type: 'route', title: routeTitle, description: ROUTE_PROGRESS_UNAVAILABLE, buttonText: '继续路线',
+        } });
+        return;
+      }
       this.setData({ continueCard: {
-        type: 'route', title: selectedRoute.name,
-        description: progress?.isComplete ? '这条路线已经全部完成' : `已完成 ${progress?.completedCount || 0}/${progress?.totalCount || 0}${progress?.currentStop ? ` · 当前：${progress.currentStop.name}` : ''}`,
+        type: 'route', title: routeTitle,
+        description: progress.isComplete ? '这条路线已经全部完成' : `已完成 ${progress.completedCount}/${progress.totalCount}${progress.currentStop ? ` · 当前：${progress.currentStop.name}` : ''}`,
         buttonText: '继续路线',
       } });
     } catch (_error) {
-      this.setData({ continueCard: { type: 'route', title: selectedRoute.name, description: '路线进度暂时无法读取', buttonText: '继续路线' } });
+      if (this._continueRequestToken !== requestToken) return;
+      this.setData({ continueCard: { type: 'route', title: routeTitle, description: ROUTE_PROGRESS_UNAVAILABLE, buttonText: '继续路线' } });
     }
   },
   continueVisit() {
@@ -95,6 +145,9 @@ Page({
   },
   goToSpots() {
     wx.navigateTo({ url: '/pages/spots/index' });
+  },
+  goToRoutes() {
+    wx.navigateTo({ url: '/pages/routes/index' });
   },
   goToArStudy() {
     wx.switchTab({ url: '/pages/panoramas/index' });

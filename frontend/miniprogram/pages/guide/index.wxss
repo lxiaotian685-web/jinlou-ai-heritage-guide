@@ -253,14 +253,14 @@
   color: var(--arc-cream);
 }
 
-/* 可见圆点 42rpx，实际触控区扩到 82rpx，避免地图点位难以点中。 */
+/* 可见圆点 42rpx，实际触控区扩到 88rpx 左右，避免地图点位难以点中。 */
 .site-dot::after {
   content: "";
   position: absolute;
-  top: -20rpx;
-  right: -20rpx;
-  bottom: -20rpx;
-  left: -20rpx;
+  top: -22rpx;
+  right: -22rpx;
+  bottom: -22rpx;
+  left: -22rpx;
 }
 
 .site-dot--press {
@@ -306,10 +306,10 @@
 .route-poi::after {
   content: "";
   position: absolute;
-  top: -14rpx;
-  right: -10rpx;
-  bottom: -14rpx;
-  left: -10rpx;
+  top: -28rpx;
+  right: -14rpx;
+  bottom: -28rpx;
+  left: -14rpx;
 }
 
 .poi-number {
@@ -429,14 +429,14 @@
   display: inline-flex;
   align-items: flex-end;
   width: auto;
-  min-height: 64rpx;
+  min-height: 88rpx;
   margin: 0;
   padding: 0 4rpx 8rpx;
   border: 0;
   border-bottom: 1rpx solid var(--arc-line-strong);
   border-radius: 0;
   background: transparent;
-  font-size: 21rpx;
+  font-size: 22rpx;
   line-height: 1.4;
   letter-spacing: 1rpx;
   color: var(--arc-blue);
@@ -476,12 +476,12 @@
   align-items: center;
   gap: 12rpx;
   min-width: 0;
-  min-height: 64rpx;
-  padding: 6rpx 0;
+  min-height: 88rpx;
+  padding: 10rpx 0;
 }
 
 .point-item--press {
-  background: var(--arc-paper);
+  background: var(--arc-cream);
 }
 
 .point-number {
@@ -549,6 +549,24 @@
   font-size: 23rpx;
   line-height: 1.7;
   color: var(--arc-blue);
+}
+
+.route-state-note {
+  position: relative;
+  z-index: 2;
+  margin-top: 16rpx;
+  padding: 16rpx 18rpx;
+  background: var(--arc-cream);
+  border: 1rpx solid var(--arc-line);
+  border-radius: 6rpx;
+}
+
+.route-state-note__text {
+  display: block;
+  font-size: 22rpx;
+  line-height: 1.7;
+  color: var(--arc-muted);
+  word-break: break-word;
 }
 
 .route-progress {
@@ -668,7 +686,7 @@
   gap: 6rpx;
   margin-top: 22rpx;
   padding: 20rpx;
-  background: var(--arc-paper);
+  background: var(--arc-cream);
   border: 1rpx solid var(--arc-line);
   border-left: 2rpx solid var(--arc-red);
 }
@@ -680,7 +698,7 @@
 }
 
 .complete-note {
-  font-size: 22rpx;
+  font-size: 24rpx;
   line-height: 1.7;
   color: var(--arc-muted);
 }
@@ -721,7 +739,7 @@
 
 .stop-status {
   flex: none;
-  font-size: 18rpx;
+  font-size: 22rpx;
   letter-spacing: 2rpx;
   color: var(--arc-muted);
 }
@@ -753,6 +771,114 @@
   font-size: 20rpx;
   line-height: 1.7;
   color: var(--arc-muted);
+}
+
+.selected-empty {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14rpx;
+  margin-top: 22rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid var(--arc-line);
+}
+
+.selected-empty__text {
+  font-size: 23rpx;
+  line-height: 1.7;
+  color: var(--arc-muted);
+  overflow-wrap: break-word;
+}
+
+.selected-empty__btn {
+  width: auto;
+  min-height: 88rpx;
+  padding: 0 24rpx;
+  font-size: 24rpx;
+}
+
+/* ---------- 未选路线 ---------- */
+.route-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 22rpx;
+  padding: 30rpx 24rpx;
+}
+
+.route-empty__title {
+  font-size: 32rpx;
+  line-height: 1.4;
+  letter-spacing: 1rpx;
+  color: var(--arc-ink);
+}
+
+.route-empty__note {
+  font-size: 23rpx;
+  line-height: 1.75;
+  color: var(--arc-muted);
+  overflow-wrap: break-word;
+}
+
+.route-empty__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  width: 100%;
+  margin-top: 8rpx;
+}
+
+.route-empty__btn {
+  width: 100%;
+}
+
+/* ---------- 点位加载 / 空 / 失败 ---------- */
+.guide-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12rpx;
+  margin-bottom: 22rpx;
+  padding: 30rpx 24rpx;
+  text-align: left;
+}
+
+.guide-state__title {
+  font-size: 32rpx;
+  line-height: 1.4;
+  letter-spacing: 1rpx;
+  color: var(--arc-ink);
+}
+
+.guide-state__line {
+  width: 88rpx;
+  height: 2rpx;
+  background: var(--arc-red);
+}
+
+.guide-state__body {
+  font-size: 24rpx;
+  line-height: 1.7;
+  color: var(--arc-muted);
+  overflow-wrap: break-word;
+}
+
+.guide-state__note {
+  font-size: 22rpx;
+  line-height: 1.7;
+  color: var(--arc-muted);
+  overflow-wrap: break-word;
+}
+
+.guide-state__btn {
+  width: auto;
+  min-height: 88rpx;
+  margin-top: 4rpx;
+  padding: 0 28rpx;
+  font-size: 24rpx;
 }
 
 /* ---------- 底部动作 ---------- */
@@ -792,18 +918,22 @@
 }
 
 .font-large .text-btn {
-  min-height: 72rpx;
-  font-size: 26rpx;
+  min-height: 96rpx;
+  font-size: 28rpx;
 }
 
 .font-large .point-sheet__open {
-  min-height: 88rpx;
+  min-height: 96rpx;
   font-size: 28rpx;
 }
 
 .font-large .route-now__btn {
-  min-height: 88rpx;
+  min-height: 96rpx;
   font-size: 26rpx;
+}
+
+.font-large .point-item {
+  min-height: 96rpx;
 }
 
 .font-large .guide-head__lede {
@@ -845,9 +975,17 @@
 }
 
 .font-large .selected-theme,
-.font-large .next-stop,
-.font-large .complete-note {
+.font-large .next-stop {
   font-size: 28rpx;
+}
+
+.font-large .complete-note {
+  font-size: 32rpx;
+}
+
+.font-large .route-state-note__text {
+  font-size: 28rpx;
+  line-height: 1.7;
 }
 
 .font-large .selected-name {
@@ -864,7 +1002,29 @@
 }
 
 .font-large .stop-status {
-  font-size: 24rpx;
+  font-size: 28rpx;
+}
+
+.font-large .route-empty__title,
+.font-large .guide-state__title {
+  font-size: 38rpx;
+}
+
+.font-large .route-empty__note,
+.font-large .guide-state__body {
+  font-size: 30rpx;
+}
+
+.font-large .selected-empty__text,
+.font-large .guide-state__note {
+  font-size: 28rpx;
+}
+
+.font-large .route-empty__btn,
+.font-large .selected-empty__btn,
+.font-large .guide-state__btn {
+  min-height: 96rpx;
+  font-size: 32rpx;
 }
 
 .font-large .map-label {
@@ -915,6 +1075,7 @@
 
 .high-contrast .guide-offline,
 .high-contrast .arc-card,
+.high-contrast .route-state-note,
 .high-contrast .map-plate {
   background: #fff;
   border-color: #393939;
@@ -928,6 +1089,11 @@
 .high-contrast .next-stop,
 .high-contrast .complete-note,
 .high-contrast .selected-notice,
+.high-contrast .selected-empty__text,
+.high-contrast .route-empty__note,
+.high-contrast .guide-state__body,
+.high-contrast .guide-state__note,
+.high-contrast .route-state-note__text,
 .high-contrast .stop-status,
 .high-contrast .guide-foot__note,
 .high-contrast .map-caption {
